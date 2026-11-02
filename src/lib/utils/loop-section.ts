@@ -43,7 +43,7 @@ export const startLoopSection = (root: HTMLElement) => {
     [home, end] = [end, home];
 
     function restorePosition() {
-      // Why do we need to swap two home when eventually did this ? to preserve the current text animation so the changes is'nt noticable
+      // Why do we need to swap two home when eventually did this ? to preserve the current text animation
       window.scrollTo({
         top: window.scrollY + home.getBoundingClientRect().top - endBounds.top,
         behavior: "instant",
