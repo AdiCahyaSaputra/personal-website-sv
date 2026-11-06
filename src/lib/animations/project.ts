@@ -1,7 +1,7 @@
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-export function stackCards(node: HTMLElement) {
+export function scrollAccordion(node: HTMLElement) {
   gsap.registerPlugin(ScrollTrigger);
 
   const media = gsap.matchMedia();
@@ -10,45 +10,79 @@ export function stackCards(node: HTMLElement) {
   media.add(
     "(min-width: 900px) and (min-height: 700px) and (prefers-reduced-motion: no-preference)",
     () => {
-      const cards = Array.from(
-        node.querySelectorAll<HTMLElement>("[data-stack-card]"),
+      const panels = Array.from(
+        node.querySelectorAll<HTMLElement>("[data-project-image]"),
+      );
+      const details = Array.from(
+        node.querySelectorAll<HTMLElement>("[data-project-details]"),
       );
 
-      const initialTopOffset = 108;
+      if (panels.length < 2) return;
 
-      cards.forEach((card, index) => {
-        const next = cards[index + 1];
-        const panel = card.querySelector<HTMLElement>("[data-card-panel]");
+      node.classList.add("is-animated");
+      gsap.set(panels, { flexGrow: 0 });
+      gsap.set(panels[0], { flexGrow: 1 });
+      gsap.set(details, { autoAlpha: 0, y: 12 });
+      gsap.set(details[0], { autoAlpha: 1, y: 0 });
 
-        ScrollTrigger.create({
-          trigger: card,
-          start: () => `top ${initialTopOffset + index * 56}px`,
-          endTrigger: "#work",
-          end: () => {
-            const stackBottom = initialTopOffset + cards[index].offsetHeight;
-
-            return `clamp(bottom ${stackBottom}px)`;
-          },
+      const timeline = gsap.timeline({
+        defaults: { ease: "none" },
+        scrollTrigger: {
+          trigger: node,
+          start: "top 108px",
+          end: () => `+=${window.innerHeight * panels.length * 0.8}`,
           pin: true,
-          pinSpacing: false,
+          scrub: 0.35,
           invalidateOnRefresh: true,
-        });
-
-        if (next && panel) {
-          gsap.to(panel, {
-            scale: 1 - cards.length / 100 + index / 100, // len = 3, so it start 0.97, 0.98, 0.99
-            transformOrigin: "50% 0%",
-            ease: "none",
-            scrollTrigger: {
-              trigger: next,
-              start: "top 85%",
-              end: () => `top ${initialTopOffset + (index + 1) * 56}px`,
-              scrub: true,
-              invalidateOnRefresh: true,
-            },
-          });
-        }
+        },
       });
+
+      panels.forEach((panel, index) => {
+        if (index === 0) return;
+
+        const position = index - 1 + 0.35;
+
+        timeline
+          .to(panels[index - 1], { flexGrow: 0, duration: 1 }, position)
+          .to(panel, { flexGrow: 1, duration: 1 }, position)
+          .to(
+            details[index - 1],
+            { autoAlpha: 0, y: -12, duration: 0.25 },
+            position + 0.3,
+          )
+          .fromTo(
+            details[index],
+            { autoAlpha: 0, y: 12 },
+            { autoAlpha: 1, y: 0, duration: 0.35 },
+            position + 0.55,
+          );
+      });
+
+      timeline.to({}, { duration: 0.35 });
+
+      // A keyboard user reaching a collapsed image gets its full project view.
+      const focusProject = (event: FocusEvent) => {
+        const target = event.target;
+
+        if (!(target instanceof Node)) return;
+
+        const index = panels.findIndex((panel) => panel.contains(target));
+        const trigger = timeline.scrollTrigger;
+
+        if (index < 0 || !trigger) return;
+
+        const time = index === 0 ? 0 : index + 0.35;
+        const progress = time / timeline.duration();
+
+        trigger.scroll(trigger.start + (trigger.end - trigger.start) * progress);
+      };
+
+      node.addEventListener("focusin", focusProject);
+
+      return () => {
+        node.removeEventListener("focusin", focusProject);
+        node.classList.remove("is-animated");
+      };
     },
   );
 
@@ -60,24 +94,4 @@ export function stackCards(node: HTMLElement) {
     disposed = true;
     media.revert();
   };
-}
-
-export function progressingTitle(node: HTMLElement) {
-  gsap.registerPlugin(ScrollTrigger);
-
-  gsap.fromTo(
-    node,
-    { x: () => window.innerWidth }, // far right
-    {
-      x: () => 0, // far left
-      ease: "none",
-      scrollTrigger: {
-        trigger: node,
-        start: "center bottom",
-        end: "center 20%",
-        scrub: true,
-        invalidateOnRefresh: true,
-      },
-    },
-  );
 }
