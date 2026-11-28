@@ -1,98 +1,178 @@
-@import "@fontsource/bebas-neue";
 @import "@fontsource-variable/inter";
-@import "@fontsource/pangolin";
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "locomotive-scroll/dist/locomotive-scroll.css";
 
 @theme {
-  --font-heading: "Bebas Neue", sans-serif;
-  --font-sans: "Inter Variable", sans-serif;
-  --font-writer: "Pangolin", cursive;
+  --font-sans: "Inter Variable", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-display: "Inter Variable", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 @theme inline {
+  --color-background: var(--background);
   --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-accent: var(--accent);
-  --color-foreground: var(--foreground);
-  --color-background: var(--background);
+  --color-accent-hover: var(--accent-hover);
+  --color-ghost: var(--ghost);
 }
 
 @custom-variant mobile (@media (max-width: 767px));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
-  @apply font-sans bg-[#101010] text-[#f5f5f5];
-  font-synthesis: none;
-  --surface: #171717;
-  --muted: #a3a3a3;
-  --line: #303030;
+  --background: #ffffff;
+  --surface: #f4f4f5;
+  --foreground: #0a0a0a;
+  --muted: #52525b;
+  --line: #e4e4e7;
   --accent: var(--color-red-600);
-  --foreground: #000;
-  --background: #fff;
+  --accent-hover: var(--color-red-700);
+  --ghost: rgba(10, 10, 10, 0.06);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --background: #09090b;
+  --surface: #141417;
+  --foreground: #fafafa;
+  --muted: #a1a1aa;
+  --line: #27272a;
+  --accent: var(--color-red-600);
+  --accent-hover: var(--color-red-500);
+  --ghost: rgba(250, 250, 250, 0.06);
   color-scheme: dark;
 }
 
-html {
-  @apply scroll-smooth scrollbar-none select-none;
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--background);
+    color: var(--foreground);
+    font-synthesis: none;
+    scroll-behavior: smooth;
+    scrollbar-color: var(--line) var(--background);
+    scrollbar-width: thin;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    background-color: var(--background);
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    transition:
+      background-color 220ms ease,
+      color 220ms ease;
+  }
+
+  ::selection {
+    background-color: var(--accent);
+    color: #ffffff;
+  }
+
+  a,
+  button {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+
+  :where(section, main, footer)[tabindex="-1"]:focus {
+    outline: none;
+  }
 }
 
-html.lenis {
-  @apply scroll-auto;
+@utility swiss-shell {
+  @apply mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8;
 }
 
-body {
-  @apply m-0 min-w-[320px];
-}
-::selection {
-  @apply bg-accent text-white;
-}
-a,
-button {
-  @apply touch-manipulation [-webkit-tap-highlight-color:transparent];
-}
-button {
-  @apply cursor-pointer;
-}
-a {
-  @apply no-underline;
-}
-:focus-visible {
-  @apply outline-2 outline-accent outline-offset-[6px];
-}
-:where(section, main)[tabindex="-1"]:focus {
-  outline: none;
+@utility display-type {
+  @apply font-display font-medium tracking-[-0.04em] leading-[0.9] text-balance;
 }
 
-@utility shell {
-  @apply mx-auto w-[min(100%-7rem,1320px)] mobile:w-[calc(100%-2.5rem)];
+@keyframes swiss-curtain-in {
+  0% {
+    transform: scaleY(0);
+    transform-origin: bottom;
+  }
+  100% {
+    transform: scaleY(1);
+    transform-origin: bottom;
+  }
 }
 
-@utility section {
-  @apply py-28 mobile:py-[72px];
+@keyframes swiss-curtain-out {
+  0% {
+    transform: scaleY(1);
+    transform-origin: top;
+  }
+  100% {
+    transform: scaleY(0);
+    transform-origin: top;
+  }
 }
 
-@utility eyebrow {
-  @apply text-[11px] font-medium tracking-[0.14em] uppercase;
+@keyframes footer-orbit-cw {
+  from {
+    transform: rotate3d(0, 0, 1, 0deg);
+  }
+  to {
+    transform: rotate3d(0, 0, 1, 360deg);
+  }
 }
 
-@utility section-heading {
-  @apply font-heading text-[clamp(3.5rem,6vw,6rem)] leading-[0.95] tracking-[-0.015em];
+@keyframes footer-orbit-ccw {
+  from {
+    transform: rotate3d(0, 0, 1, 360deg);
+  }
+  to {
+    transform: rotate3d(0, 0, 1, 0deg);
+  }
 }
 
-@utility section-intro {
-  @apply mb-14 flex items-end justify-between gap-8 mobile:mb-9 mobile:flex-col mobile:[align-items:start] mobile:gap-5;
+@keyframes footer-crosshair-pulse {
+  0%,
+  100% {
+    transform: rotate3d(0, 0, 1, 0deg) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: rotate3d(0, 0, 1, 90deg) scale(1.18);
+    opacity: 0.95;
+  }
 }
 
-@utility section-copy {
-  @apply max-w-[340px] text-[14px] leading-[1.8] text-muted;
+@keyframes loader-voxel-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
-    @apply scroll-auto;
+    scroll-behavior: auto;
   }
+
   *,
   *::before,
   *::after {

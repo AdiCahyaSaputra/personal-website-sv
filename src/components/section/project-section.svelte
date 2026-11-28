@@ -1,138 +1,318 @@
 <script lang="ts">
-  import { ArrowUpRightIcon } from "phosphor-svelte";
+  import { gsap } from "gsap";
+  import { CompassIcon, GlobeSimpleIcon } from "phosphor-svelte";
+  import RollText from "@/components/reusable/roll-text.svelte";
   import { PROJECTS } from "$lib/constants/projects";
-  import { scrollAccordion } from "$lib/animations/project";
+  import { findTechStack } from "$lib/constants/skill";
 
-  let cursorX = $state(0);
-  let cursorY = $state(0);
-  let cursorVisible = $state(false);
+  const PREVIEW_WIDTH = 288;
+  const PREVIEW_HEIGHT = 206;
+  const VIEWPORT_MARGIN = 16;
 
-  function followCursor(event: PointerEvent) {
-    if (event.pointerType !== "mouse") return;
+  let hoveredSlug = $state<string | null>(null);
+  let previewEl = $state<HTMLDivElement | null>(null);
+  let listEl = $state<HTMLUListElement | null>(null);
 
-    cursorX = event.clientX;
-    cursorY = event.clientY;
-    cursorVisible = true;
+  let moveX: ((value: number) => void) | null = null;
+  let moveY: ((value: number) => void) | null = null;
+
+  const hoveredProject = $derived(
+    hoveredSlug
+      ? (PROJECTS.find((project) => project.slug === hoveredSlug) ?? null)
+      : null,
+  );
+
+  function computeClampedPosition({
+    clientX,
+    clientY,
+    rowEl,
+  }: {
+    clientX: number;
+    clientY: number;
+    rowEl: HTMLElement;
+  }) {
+    const previewWidth = previewEl?.offsetWidth || PREVIEW_WIDTH;
+    const previewHeight = previewEl?.offsetHeight || PREVIEW_HEIGHT;
+    const stackEl = rowEl.querySelector<HTMLElement>("[data-tech-stack]");
+    const stackRect = stackEl?.getBoundingClientRect();
+
+    let x: number;
+    if (stackRect && stackRect.width > 0) {
+      const viewportMaxX = Math.max(
+        VIEWPORT_MARGIN,
+        window.innerWidth - previewWidth - VIEWPORT_MARGIN,
+      );
+      const maxX = Math.max(
+        VIEWPORT_MARGIN,
+        Math.min(stackRect.right - previewWidth, viewportMaxX),
+      );
+      const minX = Math.max(VIEWPORT_MARGIN, Math.min(stackRect.left, maxX));
+      const centeredX = clientX - previewWidth / 2;
+      x = Math.min(maxX, Math.max(minX, centeredX));
+    } else {
+      const maxX = Math.max(
+        VIEWPORT_MARGIN,
+        window.innerWidth - previewWidth - VIEWPORT_MARGIN,
+      );
+      x = Math.min(maxX, Math.max(VIEWPORT_MARGIN, clientX - previewWidth / 2));
+    }
+
+    const viewportMaxY = Math.max(
+      VIEWPORT_MARGIN,
+      window.innerHeight - previewHeight - VIEWPORT_MARGIN,
+    );
+    const listRect = listEl?.getBoundingClientRect();
+    const minY = listRect
+      ? Math.max(VIEWPORT_MARGIN, listRect.top - 40)
+      : VIEWPORT_MARGIN;
+    const maxY = listRect
+      ? Math.max(
+          minY,
+          Math.min(viewportMaxY, listRect.bottom - previewHeight + 40),
+        )
+      : viewportMaxY;
+
+    const rawY = clientY - previewHeight / 2;
+    const y = Math.min(maxY, Math.max(minY, rawY));
+
+    return { x, y };
   }
 
-  function hideCursor() {
-    cursorVisible = false;
+  $effect(() => {
+    const node = previewEl;
+    if (!node) return;
+
+    moveX = gsap.quickTo(node, "x", { duration: 0.28, ease: "power3.out" });
+    moveY = gsap.quickTo(node, "y", { duration: 0.28, ease: "power3.out" });
+
+    return () => {
+      moveX = null;
+      moveY = null;
+    };
+  });
+
+  function positionPreview({
+    clientX,
+    clientY,
+    rowEl,
+    immediate,
+  }: {
+    clientX: number;
+    clientY: number;
+    rowEl: HTMLElement;
+    immediate: boolean;
+  }) {
+    const node = previewEl;
+    if (!node) return;
+
+    const { x, y } = computeClampedPosition({ clientX, clientY, rowEl });
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    if (immediate || reducedMotion || !moveX || !moveY) {
+      gsap.set(node, { x, y });
+      return;
+    }
+
+    moveX(x);
+    moveY(y);
+  }
+
+  function handleRowEnter(slug: string, event: PointerEvent) {
+    if (event.pointerType === "touch") return;
+    const rowEl = event.currentTarget;
+    if (!(rowEl instanceof HTMLElement)) return;
+
+    const wasHidden = hoveredSlug === null;
+    hoveredSlug = slug;
+    positionPreview({
+      clientX: event.clientX,
+      clientY: event.clientY,
+      rowEl,
+      immediate: wasHidden,
+    });
+  }
+
+  function handleRowMove(event: PointerEvent) {
+    if (event.pointerType === "touch" || hoveredSlug === null) return;
+    const rowEl = event.currentTarget;
+    if (!(rowEl instanceof HTMLElement)) return;
+
+    positionPreview({
+      clientX: event.clientX,
+      clientY: event.clientY,
+      rowEl,
+      immediate: false,
+    });
+  }
+
+  function handleListLeave() {
+    hoveredSlug = null;
   }
 </script>
 
-<svelte:window onblur={hideCursor} />
-
-<section id="work" class="bg-black" aria-label="Selected projects">
-  <div class="md:px-10 px-4 pt-32 max-[900px]:pt-12">
-    <header class="mb-8 flex justify-center gap-8 max-[900px]:mb-8">
-      <h2
-        class="mt-8 lg:mt-4 font-heading text-4xl md:text-8xl font-bold md:text-center text-left text-wrap"
-      >
-        Project That I Proud to Showcase
-      </h2>
-    </header>
-
-    <div
-      class="project-accordion group/projects pb-10 [&.is-animated]:grid [&.is-animated]:grid-cols-2 [&.is-animated]:gap-2 [&.is-animated]:h-[calc(100svh-140px)] [&.is-animated]:max-h-[900px] [&.is-animated]:pb-0"
-      {@attach scrollAccordion}
+<section
+  id="work"
+  aria-labelledby="work-heading"
+  class="swiss-shell border-t border-line py-16 sm:py-20 scroll-mt-14"
+>
+  <div class="mb-10 grid grid-cols-1 items-end gap-y-4 md:grid-cols-8 md:gap-x-4">
+    <h2
+      id="work-heading"
+      class="display-type text-[clamp(2.75rem,5.5vw,4.75rem)] text-foreground md:col-span-3 md:col-start-2"
     >
-      <div
-        class="project-copy hidden group-[.is-animated]/projects:block group-[.is-animated]/projects:relative group-[.is-animated]/projects:min-w-0 group-[.is-animated]/projects:rounded-xl group-[.is-animated]/projects:bg-[#171719]"
-        aria-hidden="true"
-      >
-        {#each PROJECTS as project, index (project.title)}
-          <div
-            class="project-details group-[.is-animated]/projects:absolute group-[.is-animated]/projects:inset-0 group-[.is-animated]/projects:flex group-[.is-animated]/projects:flex-col group-[.is-animated]/projects:justify-end group-[.is-animated]/projects:p-[clamp(1.5rem,3vw,3rem)] gap-6"
-            data-project-details
-          >
-            <div
-              class="project-heading [&_h3]:text-[clamp(3.5rem,6vw,6rem)] [&_h3]:leading-[0.95] [&_h3]:wrap-anywhere"
-            >
-              <h3 class="font-heading">{project.title}</h3>
-              <ul
-                class="project-tags flex flex-wrap gap-2 mt-2 text-xs [&_li]:border [&_li]:border-[#ffffff40] [&_li]:rounded-full [&_li]:py-[0.3rem] [&_li]:px-[0.65rem]"
-              >
-                {#each project.hashtag as tag (tag)}
-                  <li>{tag}</li>
-                {/each}
-              </ul>
-            </div>
-            <p
-              class="project-description max-w-[34ch] text-neutral-300 leading-[1.6]"
-            >
-              {project.description}
-            </p>
-          </div>
-        {/each}
-      </div>
+      Work
+    </h2>
 
-      <div
-        class="project-images flex flex-col gap-10 group-[.is-animated]/projects:min-w-0 group-[.is-animated]/projects:gap-2 group-[.is-animated]/projects:h-full"
+    <div class="flex items-baseline md:col-span-3 md:col-start-5 md:justify-end">
+      <span class="display-type text-[clamp(2.25rem,4.5vw,4rem)] tabular-nums text-foreground">
+        '24<span class="text-accent">-</span>'26
+      </span>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-8 md:gap-x-4">
+    <div class="md:col-span-6 md:col-start-2">
+      <ul
+        bind:this={listEl}
+        onpointerleave={handleListLeave}
+        class="divide-y divide-line border-y border-line"
       >
-        {#each PROJECTS as project, index (project.title)}
-          <article
-            class="project-card group-[.is-animated]/projects:contents"
-            aria-labelledby={`project-${index}`}
+        {#each PROJECTS as project (project.slug)}
+          <li
+            onpointerenter={(event) => handleRowEnter(project.slug, event)}
+            onpointermove={handleRowMove}
+            class="group/row grid grid-cols-1 items-baseline gap-2.5 py-5 transition-colors hover:bg-surface/60 md:grid-cols-[3.5rem_1.35fr_1.25fr_auto] md:gap-4 md:px-3"
           >
+            <span class="font-mono text-xs font-medium tabular-nums text-accent">
+              {project.shortYear}
+            </span>
+
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <a
+                  href={`/work/${project.slug}`}
+                  class="text-base font-medium tracking-[-0.02em] text-foreground transition-colors group-hover/row:text-accent"
+                >
+                  {project.title}
+                </a>
+                <span
+                  class="rounded-full border border-line px-2 py-0.5 text-[11px] font-medium text-muted"
+                >
+                  {project.scope}
+                </span>
+              </div>
+              <p class="mt-1 text-xs leading-relaxed text-muted">
+                {project.summary}
+              </p>
+            </div>
+
             <div
-              class="project-image relative overflow-hidden aspect-video rounded-xl bg-[#171719] group-[.is-animated]/projects:flex-[0_0_48px] group-[.is-animated]/projects:min-h-0 group-[.is-animated]/projects:aspect-auto"
-              data-project-image
+              data-tech-stack
+              class="flex flex-wrap items-center justify-start gap-3 self-center md:justify-center"
+              aria-label={`Tech stack for ${project.title}`}
             >
-              <img
-                class="h-full w-full object-cover group-[.is-animated]/projects:absolute group-[.is-animated]/projects:inset-0"
-                src={project.imgUrl.replace("/project/", "/project-scenes/")}
-                alt={`${project.title} on a 14-inch MacBook Pro in a colored studio scene`}
-                width="1400"
-                height="1050"
-                loading="lazy"
-              />
+              {#each project.stack as tech (tech)}
+                {@const matchedTech = findTechStack(tech)}
+                {#if matchedTech}
+                  <span
+                    class="group/tech relative inline-flex size-7 items-center justify-center"
+                    title={tech}
+                  >
+                    <img
+                      src={matchedTech.icon}
+                      alt={tech}
+                      width="20"
+                      height="20"
+                      loading="lazy"
+                      decoding="async"
+                      class={[
+                        "size-5 object-contain transition-transform duration-200 group-hover/tech:-translate-y-0.5 motion-reduce:transform-none",
+                        matchedTech.invertInLight && "invert dark:invert-0",
+                      ]}
+                    />
+                    <span
+                      aria-hidden="true"
+                      class="pointer-events-none absolute -top-8 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded border border-line bg-background px-2 py-0.5 text-[11px] font-medium text-foreground opacity-0 shadow-sm transition-opacity duration-150 group-hover/tech:opacity-100"
+                    >
+                      {tech}
+                    </span>
+                  </span>
+                {:else}
+                  <span class="text-xs font-medium text-muted">{tech}</span>
+                {/if}
+              {/each}
+            </div>
+
+            <div
+              class="mt-2 flex w-full flex-col gap-2 self-center text-xs font-medium md:mt-0 md:w-auto md:items-end md:gap-1"
+            >
+              <a
+                href={`/work/${project.slug}`}
+                class="group inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-background transition-colors hover:bg-accent hover:text-white md:min-h-7 md:w-auto md:justify-end md:rounded-none md:bg-transparent md:px-0 md:py-0 md:text-foreground md:hover:bg-transparent md:hover:text-accent"
+              >
+                <RollText text="Explore" />
+                <CompassIcon size={13} aria-hidden="true" />
+              </a>
+
               {#if project.demoUrl}
                 <a
                   href={project.demoUrl}
-                  onpointerenter={followCursor}
-                  onpointermove={followCursor}
-                  onpointerleave={hideCursor}
-                  onpointercancel={hideCursor}
-                  onclick={hideCursor}
-                  aria-label={`View ${project.title} demo`}
-                  class={[
-                    "absolute inset-0 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white",
-                    cursorVisible &&
-                      "[@media(hover:hover)_and_(pointer:fine)]:cursor-none",
-                  ]}
-                ></a>
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="group inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full border border-line bg-surface/60 px-4 py-2 text-foreground transition-colors hover:border-accent hover:text-accent md:min-h-7 md:w-auto md:justify-end md:rounded-none md:border-0 md:bg-transparent md:px-0 md:py-0 md:text-muted md:hover:text-foreground"
+                >
+                  <RollText text="Live" />
+                  <GlobeSimpleIcon size={13} aria-hidden="true" />
+                </a>
               {/if}
             </div>
-            <div
-              class="project-caption py-5 [&_h3]:text-[2.5rem] [&_h3]:leading-none [&_p]:max-w-2xl [&_p]:mt-4 [&_p]:text-neutral-300 [&_p]:leading-[1.6] group-[.is-animated]/projects:absolute group-[.is-animated]/projects:size-px group-[.is-animated]/projects:p-0 group-[.is-animated]/projects:overflow-hidden group-[.is-animated]/projects:[clip-path:inset(50%)] group-[.is-animated]/projects:whitespace-nowrap"
-            >
-              <h3 id={`project-${index}`} class="font-heading">
-                {project.title}
-              </h3>
-              <ul
-                class="project-tags flex flex-wrap gap-2 mt-4 text-xs [&_li]:border [&_li]:border-[#ffffff40] [&_li]:rounded-full [&_li]:py-[0.3rem] [&_li]:px-[0.65rem]"
-              >
-                {#each project.hashtag as tag (tag)}
-                  <li>{tag}</li>
-                {/each}
-              </ul>
-              <p>{project.description}</p>
-            </div>
-          </article>
+          </li>
+        {/each}
+      </ul>
+    </div>
+  </div>
+
+  <!-- Floating cursor-following project preview (desktop pointer hover only) -->
+  <div
+    bind:this={previewEl}
+    aria-hidden="true"
+    class="pointer-events-none fixed left-0 top-0 z-40 hidden will-change-transform md:block"
+  >
+    <div
+      class={[
+        "w-[288px] border border-line bg-surface p-2 shadow-2xl transition-[opacity,transform] duration-200 motion-reduce:transition-none",
+        hoveredProject ? "opacity-100 scale-100" : "opacity-0 scale-95",
+      ]}
+    >
+      <div class="relative aspect-[16/10] w-full overflow-hidden bg-background">
+        {#each PROJECTS as project (project.slug)}
+          <img
+            src={project.imgUrl}
+            alt=""
+            width="1600"
+            height="942"
+            loading="eager"
+            decoding="async"
+            class={[
+              "absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-200 motion-reduce:transition-none",
+              hoveredSlug === project.slug ? "opacity-100" : "opacity-0",
+            ]}
+          />
         {/each}
       </div>
+
+      {#if hoveredProject}
+        <div
+          class="mt-1.5 flex items-center justify-between px-1 text-[11px] font-medium"
+        >
+          <span class="text-foreground">{hoveredProject.title}</span>
+          <span class="text-muted">
+            {hoveredProject.platforms} · {hoveredProject.year}
+          </span>
+        </div>
+      {/if}
     </div>
   </div>
 </section>
-
-<div
-  class={[
-    "pointer-events-none fixed left-(--cursor-x) top-(--cursor-y) z-1000 hidden size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center border border-black/10 rounded-full bg-white text-black transition-[opacity,scale] duration-180 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:flex",
-    cursorVisible ? "scale-100 opacity-100" : "scale-35 opacity-0",
-  ]}
-  style:--cursor-x={`${cursorX}px`}
-  style:--cursor-y={`${cursorY}px`}
-  aria-hidden="true"
->
-  <ArrowUpRightIcon size={24} weight="bold" />
-</div>

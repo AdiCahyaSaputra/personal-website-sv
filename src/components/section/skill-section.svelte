@@ -1,178 +1,137 @@
 <script lang="ts">
-  import { TECH_STACKS } from "$lib/constants/skill";
-  import EncryptedText from "../reusable/encrypted-text.svelte";
+  import RollText from "@/components/reusable/roll-text.svelte";
+  import {
+    SKILL_GROUPS,
+    TECH_STACKS,
+    type SkillGroup,
+  } from "$lib/constants/skill";
+  import { PROJECTS } from "$lib/constants/projects";
 
-  const groups = [
-    ...new Map(
-      TECH_STACKS.map((skill) => [
-        skill.group,
-        { name: skill.group, style: skill.groupStyle },
-      ]),
-    ).values(),
-  ];
+  let selectedGroup = $state<SkillGroup | null>(null);
 
-  let isLegendFloating = $state(false);
-  let legendHeight = $state(0);
+  const visibleSkills = $derived(
+    selectedGroup === null
+      ? TECH_STACKS
+      : TECH_STACKS.filter((skill) => skill.group === selectedGroup),
+  );
 
-  function measureLegend(node: HTMLElement) {
-    function measure() {
-      if (isLegendFloating) return;
-
-      const style = getComputedStyle(node);
-      legendHeight = node.offsetHeight + parseFloat(style.marginTop);
-    }
-
-    measure();
-
-    const resizeObserver = new ResizeObserver(measure);
-    resizeObserver.observe(node);
-
-    return {
-      destroy() {
-        resizeObserver.disconnect();
-      },
-    };
-  }
-
-  function observeSection(node: HTMLElement) {
-    function updatePosition() {
-      const bounds = node.getBoundingClientRect();
-      const viewportBottom = window.innerHeight;
-
-      isLegendFloating =
-        bounds.top < viewportBottom && bounds.bottom > viewportBottom;
-
-      if (!isLegendFloating) {
-        hoveredGroup = null;
-      }
-    }
-
-    function onScrollOrResize() {
-      window.addEventListener("scroll", updatePosition, { passive: true });
-      window.addEventListener("resize", updatePosition);
-    }
-
-    const frame = requestAnimationFrame(updatePosition);
-    const resizeObserver = new ResizeObserver(updatePosition);
-    resizeObserver.observe(node);
-
-    onScrollOrResize();
-
-    return {
-      destroy() {
-        cancelAnimationFrame(frame);
-        resizeObserver.disconnect();
-
-        onScrollOrResize();
-      },
-    };
-  }
-
-  let selectedGroup = $state<string | null>(null);
-  let hoveredGroup = $state<string | null>(null);
-
-  const activeGroups = $derived(
-    new Set([selectedGroup, hoveredGroup].filter((group) => group !== null)),
+  const projectTitles = new Map(
+    PROJECTS.map((project) => [project.slug, project.title]),
   );
 </script>
 
-<svelte:window
-  onkeydown={(event) => {
-    if (event.key === "Escape") {
-      selectedGroup = null;
-      hoveredGroup = null;
-    }
-  }}
-/>
+<section
+  id="stack"
+  aria-labelledby="stack-heading"
+  class="swiss-shell border-t border-line py-16 sm:py-20 scroll-mt-14"
+>
+  <div
+    class="mb-8 grid grid-cols-1 items-end gap-y-4 md:grid-cols-8 md:gap-x-4"
+  >
+    <h2
+      id="stack-heading"
+      class="display-type text-[clamp(2.5rem,5vw,4.25rem)] text-foreground md:col-span-3 md:col-start-2"
+    >
+      Stack <span class="text-accent">&amp;</span> Tools
+    </h2>
 
-<section id="stack" class="mt-32 p-4 md:p-10" use:observeSection>
-  <div class="flex justify-between items-start">
-    <h1 class="text-4xl text-left md:text-8xl font-heading">
-      The <br /> Stack &amp; <br /> Tools
-    </h1>
-    <h1 class="text-4xl text-right md:text-8xl font-heading">
-      Used to <br />
-      <EncryptedText
-        texts={["Design", "Develop", "Deploy"]}
-        class="uppercase"
-      /><br />the app
-    </h1>
+    <div
+      class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium md:col-span-3 md:col-start-5 md:justify-end"
+      role="group"
+      aria-label="Filter stack by category"
+    >
+      <button
+        type="button"
+        aria-pressed={selectedGroup === null}
+        onclick={() => (selectedGroup = null)}
+        class={[
+          "group border-b py-1 transition-colors",
+          selectedGroup === null
+            ? "border-accent text-foreground"
+            : "border-transparent text-muted hover:text-foreground",
+        ]}
+      >
+        <RollText text="All" />
+      </button>
+
+      {#each SKILL_GROUPS as group (group)}
+        <span class="text-line" aria-hidden="true">/</span>
+        <button
+          type="button"
+          aria-pressed={selectedGroup === group}
+          onclick={() =>
+            (selectedGroup = selectedGroup === group ? null : group)}
+          class={[
+            "group border-b py-1 transition-colors",
+            selectedGroup === group
+              ? "border-accent text-foreground"
+              : "border-transparent text-muted hover:text-foreground",
+          ]}
+        >
+          <RollText text={group} />
+        </button>
+      {/each}
+    </div>
   </div>
 
-  <ul
-    class="mt-8 grid w-full list-none grid-cols-3 gap-2 p-0 sm:grid-cols-4 sm:gap-3 lg:grid-cols-8"
-    aria-label="Periodic table of my skills"
-  >
-    {#each TECH_STACKS as skill, index (skill.name)}
-      {@const isDimmed =
-        activeGroups.size > 0 && !activeGroups.has(skill.group)}
-      <li
-        class="grid aspect-square min-w-0 grid-rows-[auto_1fr_auto] rounded-sm border p-2 transition-opacity duration-200 motion-reduce:transition-none sm:p-3 lg:nth-[2]:col-start-8 lg:nth-[5]:col-start-5 lg:nth-[17]:col-start-3 {skill.groupStyle}"
-        class:opacity-20={isDimmed}
-        aria-label={`${skill.name}, ${skill.group}`}
-      >
-        <div class="flex items-center justify-between gap-2" aria-hidden="true">
-          <span class="text-[10px] leading-none tabular-nums sm:text-xs">
-            {String(index + 1).padStart(2, "0")}
-          </span>
-          <img
-            src={skill.icon}
-            alt=""
-            class="md:size-8 size-5 shrink-0 object-contain"
-            loading="lazy"
-          />
-        </div>
-        <span
-          class="self-center text-center text-3xl font-medium tracking-tight sm:text-4xl xl:text-5xl"
-          aria-hidden="true"
-        >
-          {skill.symbol}
-        </span>
-        <span
-          class="text-center text-[10px] leading-tight text-balance sm:text-xs"
-        >
-          {skill.name}
-        </span>
-      </li>
-    {/each}
-  </ul>
+  <p class="sr-only" aria-live="polite">
+    Showing {visibleSkills.length} tools{selectedGroup
+      ? ` in ${selectedGroup}`
+      : ""}.
+  </p>
 
-  <div
-    class={isLegendFloating ? "flow-root h-(--legend-height)" : "flow-root"}
-    style:--legend-height={`${legendHeight}px`}
-  >
+  <div class="grid grid-cols-1 md:grid-cols-8 md:gap-x-4">
     <ul
-      use:measureLegend
-      class={isLegendFloating
-        ? "animate-in gap-2 fade-in slide-in-from-bottom-[calc(100%+2rem)] duration-300 ease-out motion-reduce:animate-none bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] fixed inset-x-4 z-40 mx-auto flex w-fit max-w-[calc(100%-2rem)] list-none flex-row flex-nowrap justify-start overflow-x-auto scrollbar-none [&::-webkit-scrollbar]:hidden md:justify-center rounded-2xl p-2 shadow-lg bg-transparent"
-        : "mt-8 flex w-full gap-2 list-none flex-row flex-nowrap justify-start overflow-x-auto scrollbar-none [&::-webkit-scrollbar]:hidden p-0 sm:mt-10 md:justify-center"}
-      aria-label="Skill group legend"
+      class="grid grid-cols-2 border-t border-line sm:grid-cols-4 md:col-span-6 md:col-start-2 lg:grid-cols-5"
+      aria-label="Technology stack"
     >
-      {#each groups as group (group.name)}
-        <li class="shrink-0 whitespace-nowrap text-xs text-zinc-300 sm:text-sm">
-          <button
-            type="button"
-            class="flex items-center gap-2 rounded-lg border border-transparent px-4 py-2 bg-white/10 backdrop-blur-lg aria-pressed:border-zinc-500 aria-pressed:bg-white/10 aria-pressed:text-white"
-            aria-pressed={selectedGroup === group.name}
-            onpointerenter={(event) => {
-              if (event.pointerType === "mouse") {
-                hoveredGroup = group.name;
-              }
-            }}
-            onpointerleave={() => {
-              hoveredGroup = null;
-            }}
-            onclick={() => {
-              selectedGroup = selectedGroup === group.name ? null : group.name;
-              hoveredGroup = null;
-            }}
-          >
-            <span
-              class="size-3 shrink-0 rounded-xs border {group.style}"
-              aria-hidden="true"
-            ></span>
-            {group.name}
-          </button>
+      {#each visibleSkills as skill (skill.name)}
+        <li
+          class="flex flex-col justify-start gap-2 border-b border-line py-3.5 pr-4"
+        >
+          <div class="flex items-center gap-2.5">
+            <img
+              src={skill.icon}
+              alt=""
+              width="18"
+              height="18"
+              loading="lazy"
+              decoding="async"
+              class={[
+                "size-[18px] shrink-0 object-contain",
+                skill.invertInLight && "invert dark:invert-0",
+              ]}
+            />
+            <span class="text-[13px] font-medium text-foreground">
+              {skill.name}
+            </span>
+          </div>
+
+          {#if skill.projectSlugs && skill.projectSlugs.length > 0}
+            <div
+              class="flex flex-wrap items-center gap-x-2 gap-y-0.5 pl-[28px]"
+            >
+              {#each skill.projectSlugs as slug (slug)}
+                {@const label = projectTitles.get(slug)}
+                {#if label}
+                  <a
+                    href={`/work/${slug}`}
+                    class="inline-flex items-center gap-1 text-[11px] font-medium text-muted transition-colors hover:text-accent"
+                  >
+                    <span
+                      class="size-1 rounded-full bg-accent"
+                      aria-hidden="true"
+                    ></span>
+                    {label}
+                  </a>
+                {/if}
+              {/each}
+            </div>
+          {:else}
+            <span class="pl-[28px] text-[11px] text-muted">
+              {skill.group}
+            </span>
+          {/if}
         </li>
       {/each}
     </ul>

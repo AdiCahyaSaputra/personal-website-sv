@@ -1,25 +1,16 @@
 <script lang="ts">
-  import BottomBlur from "@/components/reusable/bottom-blur.svelte";
-  import Navbar from "@/components/reusable/navbar.svelte";
-
   import HallSection from "@/components/section/hall-section.svelte";
   import ProjectSection from "@/components/section/project-section.svelte";
   import SkillSection from "@/components/section/skill-section.svelte";
   import ExperienceSection from "@/components/section/experience-section.svelte";
-  import { startLoopSection } from "$lib/utils/loop-section";
+  import ContactSection from "@/components/section/contact-section.svelte";
 </script>
 
-<main
-  id="main"
-  class="relative overflow-x-hidden bg-foreground"
-  {@attach startLoopSection}
->
-  <Navbar />
-  <BottomBlur />
-
+<main id="main" tabindex="-1" class="relative overflow-x-clip bg-background">
   <HallSection />
   <ProjectSection />
   <SkillSection />
   <ExperienceSection />
-  <HallSection isLastChild />
 </main>
+
+<ContactSection />

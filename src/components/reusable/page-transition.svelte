@@ -1,0 +1,75 @@
+<script lang="ts">
+  import { onNavigate } from "$app/navigation";
+
+  const TransitionPhase = {
+    Idle: "idle",
+    Covering: "covering",
+    Revealing: "revealing",
+  } as const;
+
+  type TransitionPhase =
+    (typeof TransitionPhase)[keyof typeof TransitionPhase];
+
+  const STRIPS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
+  const COVER_MS = 230;
+  const REVEAL_MS = 250;
+
+  let phase = $state<TransitionPhase>(TransitionPhase.Idle);
+
+  function wait(ms: number) {
+    return new Promise<void>((resolve) => {
+      window.setTimeout(resolve, ms);
+    });
+  }
+
+  onNavigate((navigation) => {
+    const fromPath = navigation.from?.url.pathname;
+    const toPath = navigation.to?.url.pathname;
+    const isSameRoute = !toPath || fromPath === toPath;
+
+    if (isSameRoute) return;
+
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    if (prefersReducedMotion) return;
+
+    return new Promise<void>((resolve) => {
+      phase = TransitionPhase.Covering;
+
+      void wait(COVER_MS).then(() => {
+        resolve();
+
+        void navigation.complete.then(async () => {
+          phase = TransitionPhase.Revealing;
+          await wait(REVEAL_MS);
+          phase = TransitionPhase.Idle;
+        });
+      });
+    });
+  });
+
+  const isVisible = $derived(phase !== TransitionPhase.Idle);
+</script>
+
+{#if isVisible}
+  <div
+    class="pointer-events-none fixed inset-0 z-100 grid grid-cols-4 sm:grid-cols-8"
+    aria-hidden="true"
+  >
+    {#each STRIPS as strip (strip)}
+      <div
+        class={[
+          "relative h-full w-full bg-foreground will-change-transform",
+          phase === TransitionPhase.Covering
+            ? "animate-[swiss-curtain-in_170ms_cubic-bezier(0.22,1,0.36,1)_both]"
+            : "animate-[swiss-curtain-out_180ms_cubic-bezier(0.22,1,0.36,1)_both]",
+        ]}
+        style:animation-delay={`${strip * 14}ms`}
+      >
+        <span class="absolute inset-x-0 top-0 h-[3px] bg-accent"></span>
+      </div>
+    {/each}
+  </div>
+{/if}

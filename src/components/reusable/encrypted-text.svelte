@@ -82,17 +82,7 @@
   });
 </script>
 
-<span class={`encrypted-text ${className}`}>
+<span class={`inline-block ${className}`}>
   <span class="sr-only">{texts.join(", ")}</span>
-  <span class="visible-text" aria-hidden="true">{displayedText}</span>
+  <span class="whitespace-pre" aria-hidden="true">{displayedText}</span>
 </span>
-
-<style>
-  .encrypted-text {
-    display: inline-block;
-  }
-
-  .visible-text {
-    white-space: pre;
-  }
-</style>
