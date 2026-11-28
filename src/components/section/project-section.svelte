@@ -5,8 +5,17 @@
   import { PROJECTS } from "$lib/constants/projects";
   import { findTechStack } from "$lib/constants/skill";
 
+  const WorkColumn = {
+    Meta: "meta",
+    Stack: "stack",
+    Cta: "cta",
+  } as const;
+
+  type WorkColumn = (typeof WorkColumn)[keyof typeof WorkColumn];
+
   const PREVIEW_WIDTH = 288;
   const PREVIEW_HEIGHT = 206;
+  const COLUMN_GAP = 20;
   const VIEWPORT_MARGIN = 16;
 
   let hoveredSlug = $state<string | null>(null);
@@ -22,7 +31,47 @@
       : null,
   );
 
-  function computeClampedPosition({
+  function findHoveredColumn(
+    rowEl: HTMLElement,
+    clientX: number,
+  ): { col: WorkColumn; rect: DOMRect } | null {
+    const ordered: readonly WorkColumn[] = [
+      WorkColumn.Meta,
+      WorkColumn.Stack,
+      WorkColumn.Cta,
+    ];
+
+    const entries = ordered
+      .map((col) => {
+        const el = rowEl.querySelector<HTMLElement>(`[data-work-col="${col}"]`);
+        return el ? { col, rect: el.getBoundingClientRect() } : null;
+      })
+      .filter(
+        (entry): entry is { col: WorkColumn; rect: DOMRect } =>
+          entry !== null && entry.rect.width > 0,
+      );
+
+    if (entries.length === 0) return null;
+
+    const directHit = entries.find(
+      ({ rect }) => clientX >= rect.left && clientX <= rect.right,
+    );
+    if (directHit) return directHit;
+
+    return entries.reduce((closest, candidate) => {
+      const closestDist = Math.min(
+        Math.abs(clientX - closest.rect.left),
+        Math.abs(clientX - closest.rect.right),
+      );
+      const candidateDist = Math.min(
+        Math.abs(clientX - candidate.rect.left),
+        Math.abs(clientX - candidate.rect.right),
+      );
+      return candidateDist < closestDist ? candidate : closest;
+    });
+  }
+
+  function computeBoundaryAwarePosition({
     clientX,
     clientY,
     rowEl,
@@ -33,34 +82,15 @@
   }) {
     const previewWidth = previewEl?.offsetWidth || PREVIEW_WIDTH;
     const previewHeight = previewEl?.offsetHeight || PREVIEW_HEIGHT;
-    const stackEl = rowEl.querySelector<HTMLElement>("[data-tech-stack]");
-    const stackRect = stackEl?.getBoundingClientRect();
-
-    let x: number;
-    if (stackRect && stackRect.width > 0) {
-      const viewportMaxX = Math.max(
-        VIEWPORT_MARGIN,
-        window.innerWidth - previewWidth - VIEWPORT_MARGIN,
-      );
-      const maxX = Math.max(
-        VIEWPORT_MARGIN,
-        Math.min(stackRect.right - previewWidth, viewportMaxX),
-      );
-      const minX = Math.max(VIEWPORT_MARGIN, Math.min(stackRect.left, maxX));
-      const centeredX = clientX - previewWidth / 2;
-      x = Math.min(maxX, Math.max(minX, centeredX));
-    } else {
-      const maxX = Math.max(
-        VIEWPORT_MARGIN,
-        window.innerWidth - previewWidth - VIEWPORT_MARGIN,
-      );
-      x = Math.min(maxX, Math.max(VIEWPORT_MARGIN, clientX - previewWidth / 2));
-    }
-
+    const viewportMaxX = Math.max(
+      VIEWPORT_MARGIN,
+      window.innerWidth - previewWidth - VIEWPORT_MARGIN,
+    );
     const viewportMaxY = Math.max(
       VIEWPORT_MARGIN,
       window.innerHeight - previewHeight - VIEWPORT_MARGIN,
     );
+
     const listRect = listEl?.getBoundingClientRect();
     const minY = listRect
       ? Math.max(VIEWPORT_MARGIN, listRect.top - 40)
@@ -72,17 +102,65 @@
         )
       : viewportMaxY;
 
-    const rawY = clientY - previewHeight / 2;
-    const y = Math.min(maxY, Math.max(minY, rawY));
+    const defaultY = Math.min(
+      maxY,
+      Math.max(minY, clientY - previewHeight / 2),
+    );
 
-    return { x, y };
+    const active = findHoveredColumn(rowEl, clientX);
+    if (!active) {
+      return {
+        x: Math.min(
+          viewportMaxX,
+          Math.max(VIEWPORT_MARGIN, clientX - previewWidth / 2),
+        ),
+        y: defaultY,
+      };
+    }
+
+    const { col, rect } = active;
+    const rightX = rect.right + COLUMN_GAP;
+    const leftX = rect.left - COLUMN_GAP - previewWidth;
+    const canPlaceRight =
+      rightX + previewWidth <= window.innerWidth - VIEWPORT_MARGIN;
+    const canPlaceLeft = leftX >= VIEWPORT_MARGIN;
+
+    const preferRight = col === WorkColumn.Meta;
+
+    if (preferRight && canPlaceRight) {
+      return { x: rightX, y: defaultY };
+    }
+    if (!preferRight && canPlaceLeft) {
+      return { x: leftX, y: defaultY };
+    }
+    if (canPlaceRight) {
+      return { x: rightX, y: defaultY };
+    }
+    if (canPlaceLeft) {
+      return { x: leftX, y: defaultY };
+    }
+
+    // Narrow desktop fallback: dock cleanly above or below the row without overlapping the column
+    const rowRect = rowEl.getBoundingClientRect();
+    const aboveY = rowRect.top - COLUMN_GAP - previewHeight;
+    const belowY = rowRect.bottom + COLUMN_GAP;
+    const fallbackY =
+      aboveY >= VIEWPORT_MARGIN
+        ? aboveY
+        : Math.min(viewportMaxY, Math.max(VIEWPORT_MARGIN, belowY));
+    const centeredX = Math.min(
+      viewportMaxX,
+      Math.max(VIEWPORT_MARGIN, rowRect.left + (rowRect.width - previewWidth) / 2),
+    );
+
+    return { x: centeredX, y: fallbackY };
   }
 
   $effect(() => {
     const node = previewEl;
     if (!node) return;
 
-    moveX = gsap.quickTo(node, "x", { duration: 0.28, ease: "power3.out" });
+    moveX = gsap.quickTo(node, "x", { duration: 0.32, ease: "power3.out" });
     moveY = gsap.quickTo(node, "y", { duration: 0.28, ease: "power3.out" });
 
     return () => {
@@ -105,7 +183,7 @@
     const node = previewEl;
     if (!node) return;
 
-    const { x, y } = computeClampedPosition({ clientX, clientY, rowEl });
+    const { x, y } = computeBoundaryAwarePosition({ clientX, clientY, rowEl });
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
@@ -183,33 +261,40 @@
           <li
             onpointerenter={(event) => handleRowEnter(project.slug, event)}
             onpointermove={handleRowMove}
-            class="group/row grid grid-cols-1 items-baseline gap-2.5 py-5 transition-colors hover:bg-surface/60 md:grid-cols-[3.5rem_1.35fr_1.25fr_auto] md:gap-4 md:px-3"
+            class="group/row grid grid-cols-1 items-baseline gap-2.5 py-5 transition-colors hover:bg-surface/60 md:grid-cols-[minmax(0,1.55fr)_minmax(0,1.15fr)_auto] md:gap-4 md:px-3"
           >
-            <span class="font-mono text-xs font-medium tabular-nums text-accent">
-              {project.shortYear}
-            </span>
+            <!-- Column 1: Year + project metadata -->
+            <div
+              data-work-col={WorkColumn.Meta}
+              class="grid grid-cols-1 items-baseline gap-y-2 md:grid-cols-[3.5rem_1fr] md:gap-x-4"
+            >
+              <span class="font-mono text-xs font-medium tabular-nums text-accent">
+                {project.shortYear}
+              </span>
 
-            <div>
-              <div class="flex flex-wrap items-center gap-2">
-                <a
-                  href={`/work/${project.slug}`}
-                  class="text-base font-medium tracking-[-0.02em] text-foreground transition-colors group-hover/row:text-accent"
-                >
-                  {project.title}
-                </a>
-                <span
-                  class="rounded-full border border-line px-2 py-0.5 text-[11px] font-medium text-muted"
-                >
-                  {project.scope}
-                </span>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <a
+                    href={`/work/${project.slug}`}
+                    class="text-base font-medium tracking-[-0.02em] text-foreground transition-colors group-hover/row:text-accent"
+                  >
+                    {project.title}
+                  </a>
+                  <span
+                    class="rounded-full border border-line px-2 py-0.5 text-[11px] font-medium text-muted"
+                  >
+                    {project.scope}
+                  </span>
+                </div>
+                <p class="mt-1 text-xs leading-relaxed text-muted">
+                  {project.summary}
+                </p>
               </div>
-              <p class="mt-1 text-xs leading-relaxed text-muted">
-                {project.summary}
-              </p>
             </div>
 
+            <!-- Column 2: Tech stack icons -->
             <div
-              data-tech-stack
+              data-work-col={WorkColumn.Stack}
               class="flex flex-wrap items-center justify-start gap-3 self-center md:justify-center"
               aria-label={`Tech stack for ${project.title}`}
             >
@@ -245,7 +330,9 @@
               {/each}
             </div>
 
+            <!-- Column 3: CTA actions -->
             <div
+              data-work-col={WorkColumn.Cta}
               class="mt-2 flex w-full flex-col gap-2 self-center text-xs font-medium md:mt-0 md:w-auto md:items-end md:gap-1"
             >
               <a
@@ -274,7 +361,7 @@
     </div>
   </div>
 
-  <!-- Floating cursor-following project preview (desktop pointer hover only) -->
+  <!-- Column-aware floating project preview (stays outside the hovered column boundary) -->
   <div
     bind:this={previewEl}
     aria-hidden="true"

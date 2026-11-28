@@ -103,35 +103,36 @@
     <button
       type="button"
       onclick={() => (isMenuOpen = !isMenuOpen)}
+      aria-label={isMenuOpen ? "Close menu" : "Open menu"}
       aria-expanded={isMenuOpen}
       aria-controls="swiss-menu-overlay"
       class={[
-        "group inline-flex min-h-8 items-center justify-center rounded-full px-4 py-1.5 text-xs font-medium transition-colors duration-300",
+        "group inline-flex size-9 items-center justify-center rounded-full transition-colors duration-300",
         isMenuOpen
           ? "bg-accent text-white"
           : "bg-foreground text-background hover:bg-accent hover:text-white",
       ]}
     >
       <span
-        class="relative inline-grid h-[1.15em] overflow-hidden align-middle leading-[1.15]"
+        class="relative flex size-4 items-center justify-center"
+        aria-hidden="true"
       >
         <span
           class={[
-            "col-start-1 row-start-1 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-            isMenuOpen ? "-translate-y-full" : "translate-y-0",
+            "absolute h-[1.5px] w-4 rounded-full bg-current transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform motion-reduce:transition-none",
+            isMenuOpen
+              ? "translate-y-0 rotate-45"
+              : "-translate-y-[3.5px] rotate-0",
           ]}
-        >
-          Menu
-        </span>
+        ></span>
         <span
           class={[
-            "col-start-1 row-start-1 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-            isMenuOpen ? "translate-y-0" : "translate-y-full",
+            "absolute h-[1.5px] w-4 rounded-full bg-current transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform motion-reduce:transition-none",
+            isMenuOpen
+              ? "translate-y-0 -rotate-45"
+              : "translate-y-[3.5px] rotate-0",
           ]}
-          aria-hidden={!isMenuOpen}
-        >
-          Close
-        </span>
+        ></span>
       </span>
     </button>
   </div>

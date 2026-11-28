@@ -90,12 +90,10 @@
         {/each}
       </ol>
 
-      <!-- Education table using dedicated mobile hierarchy + desktop 3-column layout -->
-      <p class="mb-2 mt-8 text-xs font-medium text-muted md:hidden">Edu</p>
+      <!-- Education table using dedicated mobile hierarchy + seamless desktop hairline continuation -->
+      <p class="mb-2 mt-6 text-xs font-medium text-muted md:hidden">Edu</p>
 
-      <ol
-        class="divide-y divide-line border-y border-line md:mt-6 md:border-t-0"
-      >
+      <ol class="divide-y divide-line border-y border-line md:border-t-0">
         {#each EDUCATION as edu, index (`${edu.institution}-${edu.degree}`)}
           <li>
             <!-- Mobile editorial hierarchy -->

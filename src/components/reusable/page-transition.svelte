@@ -61,7 +61,7 @@
     {#each STRIPS as strip (strip)}
       <div
         class={[
-          "relative h-full w-full bg-foreground will-change-transform",
+          "relative h-full w-full bg-foreground will-change-transform dark:border-r dark:border-line/50 dark:bg-surface dark:last:border-r-0",
           phase === TransitionPhase.Covering
             ? "animate-[swiss-curtain-in_170ms_cubic-bezier(0.22,1,0.36,1)_both]"
             : "animate-[swiss-curtain-out_180ms_cubic-bezier(0.22,1,0.36,1)_both]",

@@ -175,8 +175,12 @@
         !isFooterVisible && "[animation-play-state:paused]",
       ]}
     >
-      <span class="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-accent/75"></span>
-      <span class="absolute left-0 top-1/2 h-px w-full -translate-y-1/2 bg-accent/75"></span>
+      <span
+        class="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-accent/75"
+      ></span>
+      <span
+        class="absolute left-0 top-1/2 h-px w-full -translate-y-1/2 bg-accent/75"
+      ></span>
     </span>
   </div>
 
@@ -203,7 +207,9 @@
         <ArrowUpRightIcon size={14} aria-hidden="true" />
       </a>
 
-      <div class="relative inline-flex items-center gap-1.5 text-xs font-medium">
+      <div
+        class="relative inline-flex items-center gap-1.5 text-xs font-medium"
+      >
         <label
           class="group/check inline-flex cursor-pointer select-none items-center gap-2.5"
         >
@@ -343,7 +349,7 @@
           class="flex w-full flex-wrap items-center justify-between gap-4 border-t border-line pt-5 text-xs font-medium text-muted"
         >
           <span>'26 © Adi Cahya Saputra</span>
-          <span>Made w/ 4 Neon</span>
+          <span>Made w/ 4 Neon + my help 🤪</span>
         </div>
       </div>
     </div>

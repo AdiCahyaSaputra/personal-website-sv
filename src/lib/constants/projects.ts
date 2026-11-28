@@ -40,10 +40,11 @@ export const PROJECTS: readonly Project[] = [
     stack: ["React Native (Expo)", "TypeScript", "NestJS", "PostgreSQL"],
     builtHighlights: [
       "Shipped the mobile app, public landing page, and backend services as one connected product.",
-      "Connected product ordering, delivery tracking, and supplier workflows across web and mobile.",
+      "Connected product ordering and supplier workflows.",
+      "Built real-time delivery tracking with the Google Maps API and WebSockets.",
     ],
     deepDivePrompt:
-      "Ready for your deeper project notes: architecture choices, hardest bug solved, and team scope.",
+      'Keeping drivers, suppliers, and tradies in sync was the hardest part of this project. When a supplier ships an order to a tradie, the system has to match an active nearby driver quickly. I used Redis geospatial indexes to store supplier coordinates alongside drivers in the "On Bid" state so Redis could score positions by geohash for fast nearest-driver lookups. From there, I wired WebSockets and the Google Maps API together for routing and live delivery tracking, polling the Maps API on a 5-second interval.',
   },
   {
     slug: "twillink",
@@ -66,7 +67,7 @@ export const PROJECTS: readonly Project[] = [
       "Structured package pricing, proof galleries, and brief submission flows for fast onboarding.",
     ],
     deepDivePrompt:
-      "Ready for your deeper project notes: core features you owned, media handling, and performance wins.",
+      "Turning arbitrary user form input into a clean PDF was tricky because naive exports split elements across page breaks, cutting lines of text in half. Using DOM measurement fundamentals, I walked through each section node, calculated whether the accumulated height plus the current element would exceed the page height, and inserted a spacer to fill the gap cleanly. Repeating that pass across all sections let me merge the layout into canvas pages and export a downloadable PDF.",
   },
   {
     slug: "forumgw",
@@ -89,7 +90,7 @@ export const PROJECTS: readonly Project[] = [
       "Implemented tag filtering, bilingual toggle, notifications, and lightweight moderation flows.",
     ],
     deepDivePrompt:
-      "Ready for your deeper project notes: repo link, schema decisions, and lessons learned shipping solo.",
+      "Frontend and backend teams normally duplicate the same API contracts. In this project, I experimented with defining contracts once in TypeScript with tRPC so both sides stay in sync safely. Building it also taught me the practical differences between standard REST APIs and RPC.",
   },
 ];
 

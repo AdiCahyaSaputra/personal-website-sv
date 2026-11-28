@@ -100,12 +100,12 @@
 
         <section
           aria-labelledby="deep-dive-heading"
-          class="border border-dashed border-line bg-surface/60 p-4"
+          class="space-y-2.5 border-t border-line pt-6"
         >
-          <h2 id="deep-dive-heading" class="text-xs font-medium text-foreground">
-            Engineering breakdown slot
+          <h2 id="deep-dive-heading" class="text-lg font-medium text-foreground">
+            Engineering breakdown
           </h2>
-          <p class="mt-1 text-xs leading-relaxed text-muted">
+          <p class="max-w-[60ch] text-sm leading-relaxed text-muted">
             {project.deepDivePrompt}
           </p>
         </section>
