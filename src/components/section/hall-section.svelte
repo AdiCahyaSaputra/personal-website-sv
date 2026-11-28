@@ -69,12 +69,11 @@
         <p class="text-foreground font-bold">Software Engineer</p>
         <p class="text-muted">
           Based in
-          <a
-            href="#experience"
+          <span
             class="group text-foreground transition-colors hover:text-accent"
           >
             <RollText text="Jakarta" />
-          </a>
+          </span>
         </p>
       </div>
 
