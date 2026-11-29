@@ -15,7 +15,7 @@
 
   const PREVIEW_WIDTH = 288;
   const PREVIEW_HEIGHT = 206;
-  const COLUMN_GAP = 20;
+  const COLUMN_GAP = 16;
   const VIEWPORT_MARGIN = 16;
 
   let hoveredSlug = $state<string | null>(null);
@@ -125,7 +125,8 @@
       rightX + previewWidth <= window.innerWidth - VIEWPORT_MARGIN;
     const canPlaceLeft = leftX >= VIEWPORT_MARGIN;
 
-    const preferRight = col === WorkColumn.Meta;
+    // Col 1 (meta) -> Col 2 (right); Col 2 (stack) -> Col 3 (right); Col 3 (cta) -> Col 2 (left)
+    const preferRight = col !== WorkColumn.Cta;
 
     if (preferRight && canPlaceRight) {
       return { x: rightX, y: defaultY };

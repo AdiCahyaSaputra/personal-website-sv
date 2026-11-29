@@ -307,15 +307,14 @@
                   aria-label="Copy email address"
                   class="group inline-flex items-center gap-1.5 transition-colors hover:text-accent"
                 >
+                  <RollText text={EMAIL_ADDRESS} />
                   {#if copied}
                     <CheckIcon
                       size={13}
                       class="text-accent"
                       aria-hidden="true"
                     />
-                    <span>Copied {EMAIL_ADDRESS}</span>
                   {:else}
-                    <RollText text={EMAIL_ADDRESS} />
                     <CopyIcon
                       size={13}
                       class="text-muted transition-colors group-hover:text-accent"

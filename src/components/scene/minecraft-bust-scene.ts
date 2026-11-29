@@ -44,7 +44,10 @@ const UV_EPSILON = 0.0005;
 const PIXEL_UNIT = 0.125;
 const ACCENT_HEX = 0xdc2626;
 const RESTING_SPIN_Y = 0.24;
-const HAIR_EXTRUDE_PX = 0.45;
+
+const HAIR_EXTRUDE_PX = 0.55;
+const JACKET_INFLATE_PX = 0.38;
+const DRAWSTRING_EXTRUDE_PX = 0.78;
 
 type VoxelRegion = {
   x0: number;
@@ -101,6 +104,69 @@ function createHairShellMeshes(
     );
     return mesh;
   });
+}
+
+function createVoxelMesh(
+  { x0, x1, y0, y1, z0, z1 }: VoxelRegion,
+  material: MeshStandardMaterial,
+): Mesh {
+  const geometry = new BoxGeometry(
+    (x1 - x0) * PIXEL_UNIT,
+    (y1 - y0) * PIXEL_UNIT,
+    (z1 - z0) * PIXEL_UNIT,
+  );
+  const mesh = new Mesh(geometry, material);
+  mesh.position.set(
+    ((x0 + x1) / 2) * PIXEL_UNIT,
+    ((y0 + y1) / 2) * PIXEL_UNIT,
+    ((z0 + z1) / 2) * PIXEL_UNIT,
+  );
+  return mesh;
+}
+
+function createDrawstringMeshes(
+  extrudePx: number,
+  cordMaterial: MeshStandardMaterial,
+  tipMaterial: MeshStandardMaterial,
+): Mesh[] {
+  const jacketW = 8 + JACKET_INFLATE_PX * 2;
+  const jacketH = 12 + JACKET_INFLATE_PX * 2;
+  const jacketFrontZ = 4 / 2 + JACKET_INFLATE_PX;
+
+  const colWidth = jacketW / 8;
+  const rowHeight = jacketH / 12;
+
+  const colToX = (col: number) => -jacketW / 2 + col * colWidth;
+  const rowToY = (row: number) => jacketH / 2 - row * rowHeight;
+
+  const z0 = jacketFrontZ;
+  const z1 = jacketFrontZ + extrudePx;
+
+  const drawstringCols = [1, 6] as const;
+  const result: Mesh[] = [];
+
+  for (const col of drawstringCols) {
+    const x0 = colToX(col);
+    const x1 = colToX(col + 1);
+
+    // Black cord: rows 0..3 (4 px tall)
+    result.push(
+      createVoxelMesh(
+        { x0, x1, y0: rowToY(4), y1: rowToY(0), z0, z1 },
+        cordMaterial,
+      ),
+    );
+
+    // White aglet tip: row 4 (1 px tall)
+    result.push(
+      createVoxelMesh(
+        { x0, x1, y0: rowToY(5), y1: rowToY(4), z0, z1 },
+        tipMaterial,
+      ),
+    );
+  }
+
+  return result;
 }
 
 function applyFaceUv({
@@ -268,6 +334,20 @@ export function createMinecraftBustScene(
     side: FrontSide,
   });
 
+  const drawstringCordMaterial = new MeshStandardMaterial({
+    color: 0x16161a,
+    roughness: 0.78,
+    metalness: 0.04,
+    side: FrontSide,
+  });
+
+  const drawstringTipMaterial = new MeshStandardMaterial({
+    color: 0xfdfdfd,
+    roughness: 0.55,
+    metalness: 0.08,
+    side: FrontSide,
+  });
+
   const meshes = [
     {
       parent: headPivot,
@@ -288,7 +368,7 @@ export function createMinecraftBustScene(
         depth: 4,
         u: 16,
         v: 32,
-        inflate: 0.38,
+        inflate: JACKET_INFLATE_PX,
         isOverlay: true,
       },
     },
@@ -340,6 +420,15 @@ export function createMinecraftBustScene(
   const hairMeshes = createHairShellMeshes(HAIR_EXTRUDE_PX, hairMaterial);
   for (const hairMesh of hairMeshes) {
     headPivot.add(hairMesh);
+  }
+
+  const drawstringMeshes = createDrawstringMeshes(
+    DRAWSTRING_EXTRUDE_PX,
+    drawstringCordMaterial,
+    drawstringTipMaterial,
+  );
+  for (const drawstringMesh of drawstringMeshes) {
+    torsoPivot.add(drawstringMesh);
   }
 
   let skinTexture: Texture | null = null;
@@ -578,13 +667,20 @@ export function createMinecraftBustScene(
       for (const mesh of meshes) {
         mesh.geometry.dispose();
       }
+
       for (const hairMesh of hairMeshes) {
         hairMesh.geometry.dispose();
+      }
+
+      for (const drawstringMesh of drawstringMeshes) {
+        drawstringMesh.geometry.dispose();
       }
 
       baseMaterial.dispose();
       overlayMaterial.dispose();
       hairMaterial.dispose();
+      drawstringCordMaterial.dispose();
+      drawstringTipMaterial.dispose();
       skinTexture?.dispose();
       renderer.dispose();
     },
