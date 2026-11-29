@@ -47,7 +47,7 @@ const RESTING_SPIN_Y = 0.24;
 
 const HAIR_EXTRUDE_PX = 0.55;
 const JACKET_INFLATE_PX = 0.38;
-const DRAWSTRING_EXTRUDE_PX = 0.78;
+const DRAWSTRING_EXTRUDE_PX = 0.58;
 
 type VoxelRegion = {
   x0: number;
