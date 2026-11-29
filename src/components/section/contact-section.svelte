@@ -4,6 +4,7 @@
     CheckIcon,
     CopyIcon,
     InfoIcon,
+    PaperPlaneRightIcon,
   } from "phosphor-svelte";
   import RollText from "@/components/reusable/roll-text.svelte";
   import { CONTACTS, ContactKind, EMAIL_ADDRESS } from "$lib/constants/contact";
@@ -204,7 +205,7 @@
         class="group inline-flex min-h-11 items-center gap-1.5 rounded-full bg-accent px-6 py-2.5 text-[13px] font-medium text-white transition-colors hover:bg-accent-hover"
       >
         <RollText text="Send an email" />
-        <ArrowUpRightIcon size={14} aria-hidden="true" />
+        <PaperPlaneRightIcon weight="fill" size={16} aria-hidden="true" />
       </a>
 
       <div

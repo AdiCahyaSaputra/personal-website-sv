@@ -146,9 +146,9 @@
               class="inline-flex size-9 items-center justify-center rounded-full border border-line text-foreground transition-colors hover:border-accent hover:bg-accent hover:text-white"
             >
               {#if contact.kind === ContactKind.GitHub}
-                <GithubLogoIcon size={16} aria-hidden="true" />
+                <GithubLogoIcon weight="fill" size={16} aria-hidden="true" />
               {:else if contact.kind === ContactKind.LinkedIn}
-                <LinkedinLogoIcon size={16} aria-hidden="true" />
+                <LinkedinLogoIcon weight="fill" size={16} aria-hidden="true" />
               {:else}
                 <EnvelopeSimpleIcon size={16} aria-hidden="true" />
               {/if}
