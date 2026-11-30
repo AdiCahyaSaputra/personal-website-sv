@@ -42,7 +42,7 @@ type MinecraftBoxSpec = {
 const SKIN_SIZE = 64;
 const UV_EPSILON = 0.0005;
 const PIXEL_UNIT = 0.125;
-const ACCENT_HEX = 0xdc2626;
+const LIGHTING_HEX = 0xffffff;
 const RESTING_SPIN_Y = 0.24;
 
 const HAIR_EXTRUDE_PX = 0.55;
@@ -287,7 +287,7 @@ export function createMinecraftBustScene(
   fillLight.position.set(-3.0, 1.2, 2.4);
   scene.add(fillLight);
 
-  const rimLight = new DirectionalLight(new Color(ACCENT_HEX), 1.15);
+  const rimLight = new DirectionalLight(new Color(LIGHTING_HEX), 1.15);
   rimLight.position.set(-2.5, 0.8, -2.5);
   scene.add(rimLight);
 

@@ -151,7 +151,10 @@
         : Math.min(viewportMaxY, Math.max(VIEWPORT_MARGIN, belowY));
     const centeredX = Math.min(
       viewportMaxX,
-      Math.max(VIEWPORT_MARGIN, rowRect.left + (rowRect.width - previewWidth) / 2),
+      Math.max(
+        VIEWPORT_MARGIN,
+        rowRect.left + (rowRect.width - previewWidth) / 2,
+      ),
     );
 
     return { x: centeredX, y: fallbackY };
@@ -236,7 +239,9 @@
   aria-labelledby="work-heading"
   class="swiss-shell border-t border-line py-16 sm:py-20 scroll-mt-14"
 >
-  <div class="mb-10 grid grid-cols-1 items-end gap-y-4 md:grid-cols-8 md:gap-x-4">
+  <div
+    class="mb-10 grid grid-cols-1 items-end gap-y-4 md:grid-cols-8 md:gap-x-4"
+  >
     <h2
       id="work-heading"
       class="display-type text-[clamp(2.75rem,5.5vw,4.75rem)] text-foreground md:col-span-3 md:col-start-2"
@@ -244,8 +249,12 @@
       Work
     </h2>
 
-    <div class="flex items-baseline md:col-span-3 md:col-start-5 md:justify-end">
-      <span class="display-type text-[clamp(2.25rem,4.5vw,4rem)] tabular-nums text-foreground">
+    <div
+      class="flex items-baseline md:col-span-3 md:col-start-5 md:justify-end"
+    >
+      <span
+        class="display-type text-[clamp(2.25rem,4.5vw,4rem)] tabular-nums text-foreground"
+      >
         '24<span class="text-accent">-</span>'26
       </span>
     </div>
@@ -262,14 +271,16 @@
           <li
             onpointerenter={(event) => handleRowEnter(project.slug, event)}
             onpointermove={handleRowMove}
-            class="group/row grid grid-cols-1 items-baseline gap-2.5 py-5 transition-colors hover:bg-surface/60 md:grid-cols-[minmax(0,1.55fr)_minmax(0,1.15fr)_auto] md:gap-4 md:px-3"
+            class="group/row grid grid-cols-1 items-baseline gap-2.5 py-5 transition-colors hover:bg-surface/60 md:grid-cols-[minmax(0,1.55fr)_minmax(0,1.15fr)_auto] md:gap-6 md:px-3"
           >
             <!-- Column 1: Year + project metadata -->
             <div
               data-work-col={WorkColumn.Meta}
-              class="grid grid-cols-1 items-baseline gap-y-2 md:grid-cols-[3.5rem_1fr] md:gap-x-4"
+              class="grid grid-cols-1 items-baseline gap-y-2 md:grid-cols-[3.5rem_1fr] md:w-full md:gap-x-4"
             >
-              <span class="font-mono text-xs font-medium tabular-nums text-accent">
+              <span
+                class="font-mono text-xs font-medium tabular-nums text-accent"
+              >
                 {project.shortYear}
               </span>
 
@@ -296,7 +307,7 @@
             <!-- Column 2: Tech stack icons -->
             <div
               data-work-col={WorkColumn.Stack}
-              class="flex flex-wrap items-center justify-start gap-3 self-center md:justify-center"
+              class="flex flex-wrap self-center justify-start gap-3 md:justify-center"
               aria-label={`Tech stack for ${project.title}`}
             >
               {#each project.stack as tech (tech)}
@@ -334,11 +345,11 @@
             <!-- Column 3: CTA actions -->
             <div
               data-work-col={WorkColumn.Cta}
-              class="mt-2 flex w-full flex-col gap-2 self-center text-xs font-medium md:mt-0 md:w-auto md:items-end md:gap-1"
+              class="mt-2 flex w-full flex-col gap-2 self-center text-xs font-medium md:mt-0 md:w-auto md:items-end"
             >
               <a
                 href={`/work/${project.slug}`}
-                class="group inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-background transition-colors hover:bg-accent hover:text-white md:min-h-7 md:w-auto md:justify-end md:rounded-none md:bg-transparent md:px-0 md:py-0 md:text-foreground md:hover:bg-transparent md:hover:text-accent"
+                class="group inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-background transition-colors hover:bg-accent hover:text-white md:min-h-7"
               >
                 <RollText text="Explore" />
                 <CompassIcon size={13} aria-hidden="true" />
@@ -349,7 +360,7 @@
                   href={project.demoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="group inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full border border-line bg-surface/60 px-4 py-2 text-foreground transition-colors hover:border-accent hover:text-accent md:min-h-7 md:w-auto md:justify-end md:rounded-none md:border-0 md:bg-transparent md:px-0 md:py-0 md:text-muted md:hover:text-foreground"
+                  class="group inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full border border-line bg-surface/60 px-4 py-2 text-foreground transition-colors hover:border-accent hover:text-accent md:min-h-7"
                 >
                   <RollText text="Live" />
                   <GlobeSimpleIcon size={13} aria-hidden="true" />

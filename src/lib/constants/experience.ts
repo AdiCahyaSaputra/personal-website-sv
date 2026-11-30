@@ -39,7 +39,8 @@ export const EXPERIENCE: readonly ExperienceItem[] = [
     startMonth: 1,
     type: EmploymentType.FullTime,
     isCurrent: true,
-    summary: "Building backend services and APIs in Python.",
+    summary:
+      "First time using Agentic Workflows. Building iQonvert and Servelio",
   },
   {
     role: "Full-Stack Developer",
@@ -125,7 +126,7 @@ export const EDUCATION: readonly EducationItem[] = [
     location: "Jakarta",
     period: "2020 - 2023",
     shortYear: "'20",
-    note: "Vocational High School.",
+    note: "Survive Covid19. Just watch programming tutorials on youtube all day",
   },
 ];
 

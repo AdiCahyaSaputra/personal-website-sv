@@ -91,12 +91,12 @@
     const key = activeFilterKey;
     if (!container) return;
 
-    const updateIndicator = () => {
-      const activeBtn = container.querySelector<HTMLButtonElement>(
-        `[data-filter-key="${CSS.escape(key)}"]`,
-      );
-      if (!activeBtn) return;
+    const activeBtn = container.querySelector<HTMLButtonElement>(
+      `[data-filter-key="${CSS.escape(key)}"]`,
+    );
+    if (!activeBtn) return;
 
+    const updateIndicator = () => {
       const containerRect = container.getBoundingClientRect();
       const btnRect = activeBtn.getBoundingClientRect();
       indicatorStyle = {
@@ -110,7 +110,10 @@
     updateIndicator();
 
     const observer = new ResizeObserver(updateIndicator);
-    observer.observe(container);
+    [container, activeBtn].forEach((el) => {
+      if (el) observer.observe(el);
+    });
+
     return () => observer.disconnect();
   });
 </script>
@@ -159,8 +162,7 @@
           type="button"
           data-filter-key={group}
           aria-pressed={selectedGroup === group}
-          onclick={() =>
-            selectGroup(selectedGroup === group ? null : group)}
+          onclick={() => selectGroup(selectedGroup === group ? null : group)}
           class={[
             "group border-b py-1 transition-colors",
             selectedGroup === group
@@ -178,7 +180,7 @@
       {#if indicatorStyle.ready}
         <span
           aria-hidden="true"
-          class="pointer-events-none absolute left-0 top-0 h-px bg-accent transition-[transform,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform motion-reduce:transition-none"
+          class="pointer-events-none absolute left-0 top-0 h-0.75 rounded-full bg-accent transition-[transform,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform motion-reduce:transition-none"
           style:width={`${indicatorStyle.width}px`}
           style:transform={`translate3d(${indicatorStyle.x}px, ${indicatorStyle.y}px, 0)`}
         ></span>

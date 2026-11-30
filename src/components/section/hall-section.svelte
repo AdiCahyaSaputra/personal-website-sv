@@ -9,10 +9,10 @@
   import MinecraftBust from "@/components/scene/minecraft-bust.svelte";
   import RollText from "@/components/reusable/roll-text.svelte";
   import { CONTACTS, ContactKind, RESUME_URL } from "$lib/constants/contact";
-  import { getYearsOfExperience } from "$lib/constants/experience";
+  // import { getYearsOfExperience } from "$lib/constants/experience";
   import { webglReadiness } from "$lib/stores/webgl-readiness.svelte";
 
-  const yearsOfExperience = getYearsOfExperience();
+  // const yearsOfExperience = getYearsOfExperience();
 
   const socialContacts = CONTACTS.filter(
     (contact) => contact.kind !== ContactKind.Resume,
@@ -100,15 +100,13 @@
         class="display-type text-[clamp(2.5rem,5.4vw,4.5rem)] leading-[0.98] text-foreground"
       >
         <span class="block overflow-hidden pb-1.5">
-          <span data-reveal-line class="block">
-            {yearsOfExperience} Years Building
-          </span>
+          <span data-reveal-line class="block">Building Software</span>
         </span>
         <span class="block overflow-hidden pb-1.5">
-          <span data-reveal-line class="block"> Software Since AI </span>
+          <span data-reveal-line class="block">Since AI Were</span>
         </span>
         <span class="block overflow-hidden pb-1.5">
-          <span data-reveal-line class="block">Were Still Stup*d</span>
+          <span data-reveal-line class="block">Still Stup*d</span>
         </span>
       </p>
     </div>
@@ -116,9 +114,9 @@
     <div
       class="flex flex-col justify-between gap-6 border-t border-line pt-5 md:col-span-4 md:col-start-4 md:border-l md:border-t-0 md:pl-5 md:pt-2"
     >
-      <p class="max-w-[44ch] text-sm font-medium leading-[1.5] text-muted">
+      <p class="max-w-[44ch] text-sm font-medium leading-normal text-muted">
         Shipping production software with TypeScript, Python, or PHP? Anything
-        suitable for the project, I would do it. I'm AI w/o "freezing mind".
+        suitable for the project, I would do it. I'm AI w/o "freezing mind"
       </p>
 
       <div class="flex flex-wrap items-center gap-3 text-[13px] font-medium">
