@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import { onNavigate } from "$app/navigation";
+  import { projectMorph } from "$lib/state/project-morph.svelte";
 
   const TransitionPhase = {
     Idle: "idle",
@@ -22,9 +24,17 @@
     });
   }
 
+  function extractProjectSlug(pathname: string | undefined): string | null {
+    if (!pathname || !pathname.startsWith("/work/")) return null;
+
+    const slug = pathname.slice("/work/".length).replace(/\/$/, "");
+    return slug || null;
+  }
+
   onNavigate((navigation) => {
     const fromPath = navigation.from?.url.pathname;
     const toPath = navigation.to?.url.pathname;
+    const toHash = navigation.to?.url.hash ?? "";
     const isSameRoute = !toPath || fromPath === toPath;
 
     if (isSameRoute) return;
@@ -35,17 +45,43 @@
 
     if (prefersReducedMotion) return;
 
+    const returningSlug = extractProjectSlug(fromPath);
+    const isProjectForward = fromPath === "/" && toPath.startsWith("/work/");
+    const isReturningToWork =
+      toHash === "#work" || (navigation.type === "popstate" && toHash === "");
+    const isProjectReturn =
+      returningSlug !== null && toPath === "/" && isReturningToWork;
     const shouldMorphProjectPreview =
-      fromPath === "/" &&
-      toPath.startsWith("/work/") &&
+      (isProjectForward || isProjectReturn) &&
       typeof document.startViewTransition === "function";
 
     if (shouldMorphProjectPreview) {
       return new Promise<void>((resolve) => {
-        document.startViewTransition(async () => {
+        const transition = document.startViewTransition(async () => {
+          if (isProjectReturn && returningSlug) {
+            projectMorph.beginReturn(returningSlug);
+          }
+
           resolve();
           await navigation.complete;
+
+          if (isProjectReturn && returningSlug) {
+            const docked = projectMorph.dockReturningPreview();
+
+            if (!docked) {
+              projectMorph.clearReturn(returningSlug);
+              await tick();
+            }
+          }
         });
+
+        if (isProjectReturn && returningSlug) {
+          void transition.finished
+            .catch(() => {})
+            .finally(() => {
+              projectMorph.clearReturn(returningSlug);
+            });
+        }
       });
     }
 

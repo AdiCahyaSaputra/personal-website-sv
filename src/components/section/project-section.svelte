@@ -4,6 +4,7 @@
   import RollText from "@/components/reusable/roll-text.svelte";
   import { PROJECTS } from "$lib/constants/projects";
   import { findTechStack } from "$lib/constants/skill";
+  import { projectMorph } from "$lib/state/project-morph.svelte";
 
   const WorkColumn = {
     Meta: "meta",
@@ -25,9 +26,11 @@
   let moveX: ((value: number) => void) | null = null;
   let moveY: ((value: number) => void) | null = null;
 
-  const hoveredProject = $derived(
-    hoveredSlug
-      ? (PROJECTS.find((project) => project.slug === hoveredSlug) ?? null)
+  const activeSlug = $derived(hoveredSlug ?? projectMorph.returningSlug);
+
+  const activeProject = $derived(
+    activeSlug
+      ? (PROJECTS.find((project) => project.slug === activeSlug) ?? null)
       : null,
   );
 
@@ -173,6 +176,38 @@
     };
   });
 
+  function dockPreviewForSlug(slug: string): boolean {
+    const rowEl = listEl?.querySelector<HTMLElement>(
+      `[data-project-slug="${CSS.escape(slug)}"]`,
+    );
+
+    if (!rowEl) return false;
+
+    const rowRect = rowEl.getBoundingClientRect();
+    const isRowVisible =
+      rowRect.bottom > 0 && rowRect.top < window.innerHeight;
+
+    if (!isRowVisible) return false;
+
+    const metaEl = rowEl.querySelector<HTMLElement>(
+      `[data-work-col="${WorkColumn.Meta}"]`,
+    );
+    const anchorRect = metaEl?.getBoundingClientRect() ?? rowRect;
+
+    positionPreview({
+      clientX: anchorRect.left + anchorRect.width / 2,
+      clientY: rowRect.top + rowRect.height / 2,
+      rowEl,
+      immediate: true,
+    });
+
+    return true;
+  }
+
+  $effect(() => {
+    return projectMorph.registerDock(dockPreviewForSlug);
+  });
+
   function positionPreview({
     clientX,
     clientY,
@@ -206,7 +241,7 @@
     const rowEl = event.currentTarget;
     if (!(rowEl instanceof HTMLElement)) return;
 
-    const wasHidden = hoveredSlug === null;
+    const wasHidden = activeSlug === null;
     hoveredSlug = slug;
     positionPreview({
       clientX: event.clientX,
@@ -269,6 +304,7 @@
       >
         {#each PROJECTS as project (project.slug)}
           <li
+            data-project-slug={project.slug}
             onpointerenter={(event) => handleRowEnter(project.slug, event)}
             onpointermove={handleRowMove}
             class="group/row grid grid-cols-1 items-baseline gap-2.5 py-5 transition-colors hover:bg-surface/60 md:grid-cols-[minmax(0,1.55fr)_minmax(0,1.15fr)_auto] md:gap-6 md:px-3"
@@ -382,7 +418,7 @@
     <div
       class={[
         "w-[288px] border border-line bg-surface p-2 shadow-2xl transition-[opacity,transform] duration-200 motion-reduce:transition-none",
-        hoveredProject ? "opacity-100 scale-100" : "opacity-0 scale-95",
+        activeProject ? "opacity-100 scale-100" : "opacity-0 scale-95",
       ]}
     >
       <div class="relative aspect-[16/10] w-full overflow-hidden bg-background">
@@ -394,27 +430,27 @@
             height="942"
             loading="eager"
             decoding="async"
-            style:view-transition-name={hoveredSlug === project.slug
+            style:view-transition-name={activeSlug === project.slug
               ? `project-image-${project.slug}`
               : undefined}
-            style:view-transition-class={hoveredSlug === project.slug
+            style:view-transition-class={activeSlug === project.slug
               ? "project-image"
               : undefined}
             class={[
               "absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-200 motion-reduce:transition-none",
-              hoveredSlug === project.slug ? "opacity-100" : "opacity-0",
+              activeSlug === project.slug ? "opacity-100" : "opacity-0",
             ]}
           />
         {/each}
       </div>
 
-      {#if hoveredProject}
+      {#if activeProject}
         <div
           class="mt-1.5 flex items-center justify-between px-1 text-[11px] font-medium"
         >
-          <span class="text-foreground">{hoveredProject.title}</span>
+          <span class="text-foreground">{activeProject.title}</span>
           <span class="text-muted">
-            {hoveredProject.platforms} · {hoveredProject.year}
+            {activeProject.platforms} · {activeProject.year}
           </span>
         </div>
       {/if}

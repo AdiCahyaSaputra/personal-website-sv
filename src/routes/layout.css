@@ -185,6 +185,12 @@
   }
 }
 
+@keyframes view-transition-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
 html:active-view-transition {
   scroll-behavior: auto;
 }
@@ -206,6 +212,10 @@ html:active-view-transition {
 
 ::view-transition-new(.project-image):only-child {
   animation: view-transition-fade-in 240ms ease-out both;
+}
+
+::view-transition-old(.project-image):only-child {
+  animation: view-transition-fade-out 240ms ease-out both;
 }
 
 ::view-transition-old(root),
