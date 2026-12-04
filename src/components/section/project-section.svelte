@@ -394,6 +394,12 @@
             height="942"
             loading="eager"
             decoding="async"
+            style:view-transition-name={hoveredSlug === project.slug
+              ? `project-image-${project.slug}`
+              : undefined}
+            style:view-transition-class={hoveredSlug === project.slug
+              ? "project-image"
+              : undefined}
             class={[
               "absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-200 motion-reduce:transition-none",
               hoveredSlug === project.slug ? "opacity-100" : "opacity-0",

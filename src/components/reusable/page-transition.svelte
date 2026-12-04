@@ -35,6 +35,20 @@
 
     if (prefersReducedMotion) return;
 
+    const shouldMorphProjectPreview =
+      fromPath === "/" &&
+      toPath.startsWith("/work/") &&
+      typeof document.startViewTransition === "function";
+
+    if (shouldMorphProjectPreview) {
+      return new Promise<void>((resolve) => {
+        document.startViewTransition(async () => {
+          resolve();
+          await navigation.complete;
+        });
+      });
+    }
+
     return new Promise<void>((resolve) => {
       phase = TransitionPhase.Covering;
 

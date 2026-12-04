@@ -179,6 +179,41 @@
   }
 }
 
+@keyframes view-transition-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+html:active-view-transition {
+  scroll-behavior: auto;
+}
+
+::view-transition-group(.project-image) {
+  animation-duration: 500ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(.project-image),
+::view-transition-new(.project-image) {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  object-position: top;
+  mix-blend-mode: normal;
+  animation: none;
+}
+
+::view-transition-new(.project-image):only-child {
+  animation: view-transition-fade-in 240ms ease-out both;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -189,5 +224,11 @@
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

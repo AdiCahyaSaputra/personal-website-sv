@@ -63,6 +63,8 @@
         alt={project.alt}
         width="1600"
         height="942"
+        style:view-transition-name={`project-image-${project.slug}`}
+        style:view-transition-class="project-image"
         class="aspect-[16/10] w-full object-cover object-top"
       />
     </div>
